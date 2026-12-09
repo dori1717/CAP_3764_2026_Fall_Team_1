@@ -1,74 +1,41 @@
-# CAP 3764 Fall 2026 - Team 1
+# Student Performance
 
-## Project Topic
-Student Performance Analysis
+CAP 3764 Fall 2026 · Team 1
 
-## Project Goal
-The goal of this project is to analyze factors that may be related to student academic performance. We will use numerical and categorical variables from the Student Performance dataset to explore patterns in student characteristics, study habits, and academic outcomes.
+We estimate a student's final Portuguese course grade (G3) after the second grading period (G2). The intended use is to help school staff prioritize students for academic support.
 
-## Dataset
-We are using the UCI Student Performance dataset.
+## Data
 
-The dataset contains information about students and their academic performance, including demographic, social, school-related, and academic variables.
+We use the Portuguese-language course data from the [UCI Student Performance dataset](https://archive.ics.uci.edu/dataset/320/student+performance). The cleaned dataset contains 649 student records and 33 columns, including G3, which ranges from 0 to 20. The variables cover prior grades, school and study factors, and demographic and social information. The raw semicolon-delimited CSV and the cleaned CSV are tracked in `data/`. The cleaning notebook checks dimensions, data types, missing values, and duplicate rows, then trims column names and drops any duplicates.
 
-- Observations: 649 students
-- Variables: 33
-- Numerical variables: 16
-- Categorical variables: 17
-- Target variable: G3 (final grade)
-- G3 range: 0–20
+## Reproduce the notebook results
 
-Dataset source: UCI Machine Learning Repository
-
-## Data Collection and Cleaning
-The dataset was loaded using a custom Python module located in `my_modules/data_collection_module.py`.
-
-Initial data cleaning included:
-- Checking dataset dimensions and data types
-- Checking for missing values
-- Checking for duplicate rows
-- Removing unnecessary whitespace from column names
-- Removing duplicate rows
-
-The original dataset contained 649 rows and 33 columns. No missing values or duplicate rows were found.
-
-## Exploratory Data Analysis
-The initial EDA will include:
-- Summary statistics for numerical variables
-- Analysis of categorical variables
-- Summary tables
-- Relevant data visualizations
-
-## Repository Structure
-
-- `my_modules/` - Custom Python modules used in the project
-- `notebooks/` - Jupyter notebooks for data collection, cleaning, and analysis
-- `data/` - Local dataset files (excluded from Git tracking)
-- `outputs/` - Generated project outputs
-- `student_performance_environment.yml` - Conda environment configuration
-- `.gitignore` - Files and directories excluded from Git tracking
-
-## Setup and Run
-From the root of the repository, run:
+From a terminal with Conda installed:
 
 ```bash
+git clone https://github.com/dori1717/CAP_3764_2026_Fall_Team_1.git
+cd CAP_3764_2026_Fall_Team_1
 conda env create -f student_performance_environment.yml
 conda activate cap3764
 jupyter lab
 ```
 
-In JupyterLab, run the notebooks in the following order:
-1. `notebooks/01_data_collection_cleaning.ipynb` - Data loading, cleaning, and saving `student-por-clean.csv`
-2. `notebooks/02_numerical_eda.ipynb` - Exploratory data analysis of numerical features
-3. `notebooks/03_categorical_eda.ipynb` - Exploratory data analysis of categorical features
-4. `notebooks/04_modeling.ipynb` - Baseline, Linear Regression, and Random Forest modeling and evaluation
-5. `notebooks/05_error_analysis.ipynb` - Actual vs. predicted plot and analysis of the model's largest errors
+If the environment already exists, use `conda env update -n cap3764 -f student_performance_environment.yml --prune` before activating it. In JupyterLab, open the notebooks directly from `notebooks/`, select the Python kernel from the activated environment, and run all cells in the following order.
 
-## Team Members
-- Dariya Damirbekova
-- Aiana Albert
-- Mehruza Nosirova 
-- Bakai Assylbekov 
+| Notebook | Purpose |
+|---|---|
+| `01_data_collection_cleaning.ipynb` | Load the raw CSV and regenerate `data/student-por-clean.csv`. |
+| `02_numerical_eda.ipynb` | Explore distributions, relationships with G3, and numerical visualizations. |
+| `03_categorical_eda.ipynb` | Summarize categorical variables and compare final grades across groups. |
+| `04_modeling.ipynb` | Compare the training-mean baseline, Linear Regression, and Random Forest from the second submission. |
+| `05_error_analysis.ipynb` | Inspect Linear Regression predictions and subgroup errors and produce an annotated actual vs. predicted plot. |
 
-## Next Steps
-The next stage of the project is to perform exploratory data analysis, compare numerical and categorical variables, create visualizations, and identify preliminary patterns related to student performance.
+Shared Python code is in `my_modules/`. The modeling and error analysis notebooks use the same numeric features, 80/20 split (seed 42), and Linear Regression implementation. Generated plots are written to `outputs/visualizations/`. Run the notebooks in order to regenerate them.
+
+## Evaluation and limitations
+
+The second-submission error analysis reports MAE for the entire test split and separately for students with positive G3 grades. The positive-grade MAE applies to that subgroup. G2 must be available at inference time, and results from these two schools may differ at other schools.
+
+## Team
+
+Dariya Damirbekova, Aiana Albert, Mehruza Nosirova, and Bakai Assylbekov
