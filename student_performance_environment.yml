@@ -1,11 +1,12 @@
 name: cap3764
 channels:
-  - defaults
+  - conda-forge
+  - nodefaults
 dependencies:
-  - python=3.14.6
-  - jupyterlab=4.5.9
-  - ipykernel=6.31.0
-  - matplotlib=3.11.0
-  - pandas=3.0.3
-  - numpy=2.4.6
-  - scikit-learn=1.9.0
+  - python=3.12
+  - jupyterlab=4
+  - ipykernel=6
+  - matplotlib=3.10
+  - pandas=2.2
+  - numpy=2.3
+  - scikit-learn=1.8
