@@ -10,3 +10,11 @@ dependencies:
   - pandas=2.2
   - numpy=2.3
   - scikit-learn=1.8
+  # Submission 3: FastAPI + Streamlit demo and its tests
+  - fastapi>=0.110
+  - uvicorn>=0.30
+  - python-multipart>=0.0.9
+  - streamlit>=1.40
+  - requests
+  - httpx
+  - pytest

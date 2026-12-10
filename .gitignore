@@ -10,3 +10,6 @@ __pycache__/
 .sagemaker/
 outputs/
 reports/
+
+# Rehearsal-only placeholder model (regenerate with scripts/make_demo_pipeline.py)
+models/demo_pipeline.joblib
