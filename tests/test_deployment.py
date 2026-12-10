@@ -73,9 +73,70 @@ def test_missing_model_file_gives_503(tmp_path, monkeypatch):
 
 
 def test_categorical_pipeline_and_unknown_category():
-    """A pipeline with one-hot categoricals (the demo pipeline) works from raw rows."""
-    pipeline = joblib.load(ROOT / "models" / "demo_pipeline.joblib")
-    row = DATA.drop(columns=["G3"]).iloc[[5]].to_dict(orient="records")
+    """A pipeline with one-hot categoricals works from raw rows, and unseen categories are ignored."""
+    from sklearn.compose import ColumnTransformer
+    from sklearn.preprocessing import OneHotEncoder
+
+    cats = ["school", "sex"]
+    X = DATA[DATA.select_dtypes("number").drop(columns=["G3"]).columns.tolist() + cats]
+    pipeline = Pipeline([
+        ("prep", ColumnTransformer([("cat", OneHotEncoder(handle_unknown="ignore"), cats)],
+                                   remainder="passthrough")),
+        ("model", LinearRegression()),
+    ]).fit(X, DATA["G3"])
+    row = X.iloc[[5]].to_dict(orient="records")
     assert len(api.dm.predict_grades(pipeline, row)) == 1
     row[0]["school"] = "XX"  # unseen category is ignored by handle_unknown="ignore"
     assert len(api.dm.predict_grades(pipeline, row)) == 1
+
+
+def test_team_pipeline_shape(tmp_path, monkeypatch):
+    """The team's tuned pipeline: all 32 raw columns, imputing + scaling + one-hot inside."""
+    import numpy as np
+    from sklearn.compose import ColumnTransformer
+    from sklearn.ensemble import GradientBoostingRegressor
+    from sklearn.impute import SimpleImputer
+    from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+    X, y = DATA.drop(columns=["G3"]), DATA["G3"]
+    num = X.select_dtypes("number").columns.tolist()
+    cat = X.select_dtypes(exclude="number").columns.tolist()
+    prep = ColumnTransformer([
+        ("num", Pipeline([("i", SimpleImputer(strategy="median")), ("s", StandardScaler())]), num),
+        ("cat", Pipeline([("i", SimpleImputer(strategy="most_frequent")),
+                          ("o", OneHotEncoder(handle_unknown="ignore"))]), cat),
+    ])
+    pipeline = Pipeline([("prep", prep), ("model", GradientBoostingRegressor(n_estimators=20, random_state=0))]).fit(X, y)
+    path = tmp_path / "team.pkl"
+    joblib.dump(pipeline, path)
+    monkeypatch.setenv("MODEL_PATH", str(path))
+    api._cache.clear()
+    client = TestClient(api.app)
+
+    assert client.get("/health").json()["n_features"] == 32
+    schema = {f["name"]: f for f in client.get("/schema").json()["features"]}
+    assert schema["school"]["type"] == "category" and set(schema["school"]["options"]) == {"GP", "MS"}
+    row = X.iloc[0].to_dict()
+    assert 0 <= client.post("/predict", json={"features": row}).json()["predicted_g3"] <= 20
+    batch = client.post("/predict-batch", files={"file": ("s.csv", SAMPLE.read_bytes(), "text/csv")}).json()
+    assert batch["n_rows"] == 12 and batch["ignored_columns"] == []
+
+
+class BrokenModel:
+    """Stands in for a pipeline that loads fine but cannot predict."""
+
+    feature_names_in_ = DATA.drop(columns=["G3"]).columns.to_numpy()
+
+    def predict(self, frame):
+        raise AttributeError("'SimpleImputer' object has no attribute '_fill_dtype'")
+
+
+def test_unusable_model_file_gives_clear_503(tmp_path, monkeypatch):
+    """A pipeline that loads but cannot predict (e.g. saved with another scikit-learn) says so."""
+    path = tmp_path / "broken.pkl"
+    joblib.dump(BrokenModel(), path)
+    monkeypatch.setenv("MODEL_PATH", str(path))
+    api._cache.clear()
+    response = TestClient(api.app).get("/health")
+    assert response.status_code == 503
+    assert "scikit-learn" in response.json()["detail"] and "04_modeling.ipynb" in response.json()["detail"]

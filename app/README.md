@@ -22,29 +22,29 @@ streamlit run app/streamlit_app.py
 
 Or both at once: `bash scripts/run_demo.sh` (Ctrl-C stops both).
 
-The API loads `models/final_model.joblib`. To use another file, set `MODEL_PATH`, for example
+The API loads the tuned pipeline that `notebooks/04_modeling.ipynb` saves to
+`outputs/models/student_performance_pipeline.pkl`. That folder is not tracked by git, so **run
+`04_modeling.ipynb` once (Run All) on your own computer before the first launch**, or get the file from Aiana.
+To use another file, set `MODEL_PATH`, for example
 `MODEL_PATH=models/demo_pipeline.joblib uvicorn app.api:app --port 8000`.
 
-### Rehearsing before the final model is saved
+### Rehearsing without the real model
 
 ```bash
 python scripts/make_demo_pipeline.py          # writes models/demo_pipeline.joblib (placeholder, not the final model)
 MODEL_PATH=models/demo_pipeline.joblib bash scripts/run_demo.sh
 ```
 
-## What the final model file must look like
+## What the model file must look like
 
 The demo works with any scikit-learn `Pipeline` that was **fit on a pandas DataFrame of raw columns**,
 with all preprocessing (encoding, scaling, imputing) inside the pipeline. The API reads the required
-columns from `pipeline.feature_names_in_`, so nothing else needs to change.
+columns from `pipeline.feature_names_in_`, so nothing else needs to change. The team's pipeline
+(tuned Gradient Boosting on all 32 features) already has this form.
 
-```python
-import joblib
-joblib.dump(final_pipeline, "models/final_model.joblib")
-```
-
-Save it with the same scikit-learn version as `student_performance_environment.yml` (1.8); a file saved
-with a different version may not load.
+Use a file created with the same scikit-learn version as `student_performance_environment.yml` (1.8);
+a pickle made with another version may not load. Running `04_modeling.ipynb` in the `cap3764`
+environment guarantees this.
 
 ## Demo flow (about 3 minutes)
 
@@ -66,6 +66,6 @@ python -m pytest tests -q
 | Message | Fix |
 |---|---|
 | "Cannot reach the API" | Start Terminal 1 first; check the API address in the sidebar. |
-| "Model file not found" | Save the final pipeline to `models/final_model.joblib`, or set `MODEL_PATH`. |
+| "Model file not found" | Run `notebooks/04_modeling.ipynb` (Run All) to create `outputs/models/student_performance_pipeline.pkl`, or set `MODEL_PATH`. |
 | "Missing required columns: ..." | The CSV needs the columns listed; use the sample CSV as a template. |
 | Port already in use | Close the old terminal, or use `--port 8001` and change the API address in the sidebar. |

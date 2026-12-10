@@ -14,7 +14,8 @@ import numpy as np
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_MODEL_PATH = PROJECT_ROOT / "models" / "final_model.joblib"
+# Where notebooks/04_modeling.ipynb saves the tuned pipeline (the outputs/ folder is not tracked by git).
+DEFAULT_MODEL_PATH = PROJECT_ROOT / "outputs" / "models" / "student_performance_pipeline.pkl"
 REFERENCE_DATA_PATH = PROJECT_ROOT / "data" / "student-por-clean.csv"
 
 GRADE_MIN, GRADE_MAX = 0, 20
@@ -30,7 +31,7 @@ class InputError(ValueError):
 
 
 def model_path():
-    """Model location: the MODEL_PATH environment variable, else models/final_model.joblib."""
+    """Model location: the MODEL_PATH environment variable, else the path 04_modeling.ipynb writes."""
     return Path(os.environ.get("MODEL_PATH", DEFAULT_MODEL_PATH))
 
 
@@ -38,10 +39,31 @@ def load_pipeline(path=None):
     path = Path(path) if path else model_path()
     if not path.exists():
         raise FileNotFoundError(
-            f"Model file not found: {path}. Save the final pipeline there with "
-            "joblib.dump(pipeline, path), or set MODEL_PATH."
+            f"Model file not found: {path}. Run notebooks/04_modeling.ipynb to create it "
+            "(it saves outputs/models/student_performance_pipeline.pkl), or set MODEL_PATH."
         )
     return joblib.load(path)
+
+
+def check_pipeline(pipeline):
+    """Score one real row at start-up so a broken model file fails with a clear message.
+
+    A pipeline saved with a different scikit-learn version can load without error and then fail
+    on the first prediction. Return None if it works, otherwise a message to show the user.
+    """
+    import sklearn
+
+    try:
+        row = pd.read_csv(REFERENCE_DATA_PATH).drop(columns=["G3"]).head(1)
+        predict_grades(pipeline, row.to_dict(orient="records"))
+    except Exception as error:  # noqa: BLE001 - any failure here means the model is unusable
+        return (
+            f"The model file loaded but cannot make predictions in this environment "
+            f"(scikit-learn {sklearn.__version__}): {type(error).__name__}: {error}. "
+            "It was probably saved with a different scikit-learn version. "
+            "Run notebooks/04_modeling.ipynb in the cap3764 environment to create it again."
+        )
+    return None
 
 
 def required_columns(pipeline):

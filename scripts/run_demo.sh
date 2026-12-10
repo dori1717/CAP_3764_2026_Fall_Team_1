@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start the API and the Streamlit app together. Stop both with Ctrl-C.
-#   bash scripts/run_demo.sh                                   # uses models/final_model.joblib
+#   bash scripts/run_demo.sh                                   # uses outputs/models/student_performance_pipeline.pkl
 #   MODEL_PATH=models/demo_pipeline.joblib bash scripts/run_demo.sh   # rehearsal model
 set -e
 cd "$(dirname "$0")/.."

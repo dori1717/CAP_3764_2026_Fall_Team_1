@@ -28,9 +28,13 @@ def get_pipeline():
     """Load the pipeline on first use so a missing file gives a clear 503, not a crash."""
     if "pipeline" not in _cache:
         try:
-            _cache["pipeline"] = dm.load_pipeline()
+            pipeline = dm.load_pipeline()
         except FileNotFoundError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
+        problem = dm.check_pipeline(pipeline)
+        if problem:
+            raise HTTPException(status_code=503, detail=problem)
+        _cache["pipeline"] = pipeline
     return _cache["pipeline"]
 
 
